@@ -7,8 +7,7 @@ export default function Navbar() {
 
     const navLinks = [
         { name: "Home", href: "/" },
-        { name: "Destinations", href: "/#destinations" },
-        { name: "Trip Planner", href: "/#trip-planner" },
+        { name: "Trip Planner", href: "/trip-planner" },
         { name: "Travel Buddy", href: "/travel-buddy" },
         { name: "AI Assistant", href: "/#ai-assistant" },
     ];
@@ -46,7 +45,7 @@ export default function Navbar() {
                 </nav>
 
                 {/* Explore Button */}
-                <Link href="/#destinations" className="navbar-button">
+                <Link href="/#trip-planner" className="navbar-button">
                     Login
                 </Link>
 

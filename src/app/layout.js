@@ -1,10 +1,11 @@
 import "./globals.css";
+import "leaflet/dist/leaflet.css";
 import Navbar from "@/components/navbar/navbar";
 
 export const metadata = {
-  title: "Way Finder | Discover Pakistan",
+  title: "Way Finder | Plan Your Journey",
   description:
-    "Discover Pakistan, explore tourist destinations and plan your next journey with Way Finder.",
+    "Plan trips, find nearby places and organize your journey with Way Finder.",
 };
 
 export default function RootLayout({ children }) {

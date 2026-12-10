@@ -5,50 +5,14 @@
   color: #173d31;
   min-height: 100vh;
   width: 100%;
-}
-.hero h1 {
-  font-size: clamp(43px, 5vw, 65px);
-  line-height: 1.15;
-  font-weight: 800;
-  margin: 22px 0;
-  max-width: 650px;
-}
-
-.hero h1 span {
-  display: block;
-  color: #e8c397;
-}
-
-.hero p {
-  max-width: 520px;
-  font-size: 14px;
-  line-height: 2;
-  color: #e0e7df;
-}
-
-.heroButton {
-  display: inline-flex;
-  align-items: center;
-  margin-top: 28px;
-  padding: 15px 23px;
-  border-radius: 7px;
-  background: white;
-  color: #176346;
-  font-size: 12px;
-  font-weight: 800;
-  text-decoration: none;
-  transition: 0.3s;
-}
-
-.heroButton:hover {
-  background: #e8c397;
-  transform: translateY(-3px);
+  overflow: hidden;
 }
 
 /* HERO SECTION */
+
 .hero {
-  min-height: 550px;
-  padding: 80px 7%;
+  min-height: 540px;
+  padding: 80px 8%;
   position: relative;
   isolation: isolate;
   display: flex;
@@ -63,11 +27,9 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-
   background-image: url("/travel-hero.png");
   background-size: cover;
   background-position: center 54%;
-
   animation: heroZoom 18s ease-in-out infinite alternate;
 }
 
@@ -76,16 +38,13 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-
-  background:
-    linear-gradient(
-      90deg,
-      #132b25ee 0%,
-      #18382bd9 36%,
-      #18382b61 75%,
-      #18382b24 100%
-    ),
-    linear-gradient(0deg, #142c263d, transparent 60%);
+  background: linear-gradient(
+    90deg,
+    #102b23f2 0%,
+    #173b2dd9 40%,
+    #173b2d75 75%,
+    #173b2d30 100%
+  );
 }
 
 @keyframes heroZoom {
@@ -93,15 +52,67 @@
     transform: scale(1);
   }
   to {
-    transform: scale(1.12);
+    transform: scale(1.1);
   }
+}
+
+.heroContent {
+  max-width: 700px;
+}
+
+.eyebrow {
+  display: inline-block;
+  color: #e8c397;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  margin-bottom: 12px;
+}
+
+.hero h1 {
+  font-size: clamp(43px, 5vw, 65px);
+  line-height: 1.15;
+  font-weight: 800;
+  margin: 22px 0;
+  max-width: 650px;
+}
+
+.hero h1 span {
+  display: block;
+  color: #e8c397;
+}
+
+.hero p {
+  max-width: 540px;
+  font-size: 15px;
+  line-height: 1.9;
+  color: #e0e7df;
+}
+
+.heroButton {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 28px;
+  padding: 16px 27px;
+  border-radius: 8px;
+  background: #f8f7ef;
+  color: #176346;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: 0.3s;
+}
+
+.heroButton:hover {
+  background: #e8c397;
+  transform: translateY(-3px);
 }
 
 /* INTRO SECTION */
 
 .intro {
   text-align: center;
-  padding: 65px 20px 35px;
+  padding: 75px 20px 35px;
 }
 
 .intro span {
@@ -112,51 +123,60 @@
 }
 
 .intro h2 {
-  font-size: 34px;
+  font-size: clamp(27px, 4vw, 36px);
   margin: 15px 0;
+  color: #173d31;
 }
 
 .intro p {
+  max-width: 570px;
+  margin: auto;
   color: #758078;
-  line-height: 1.7;
+  font-size: 15px;
+  line-height: 1.8;
 }
 
 /* FORM SECTION */
 
 .formSection {
-  max-width: 1100px;
-  margin: 25px auto 75px;
-  padding: 40px;
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 8px 35px rgba(23, 61, 49, 0.07);
+  max-width: 1050px;
+  margin: 30px auto 85px;
+  padding: 45px;
+  background: #ffffff;
+  border-radius: 18px;
+  border: 1px solid #e9eee8;
+  box-shadow: 0 12px 40px rgba(23, 61, 49, 0.08);
 }
 
 .formHeader {
   margin-bottom: 35px;
+  text-align: center;
 }
 
 .formHeader h2 {
   font-size: 27px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
   color: #173d31;
 }
 
 .formHeader p {
   color: #7b8981;
   font-size: 14px;
+  line-height: 1.7;
 }
+
+/* INPUT GRID */
 
 .formGrid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 25px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
 }
 
 .inputGroup {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .inputGroup label {
@@ -165,36 +185,40 @@
   color: #244c3d;
 }
 
-.inputGroup input,
-.inputGroup select {
+.inputGroup input {
   width: 100%;
-  height: 52px;
-  padding: 0 15px;
+  height: 55px;
+  padding: 0 14px;
   border: 1px solid #dce7df;
-  border-radius: 8px;
+  border-radius: 9px;
   background: #fafcf9;
   color: #294c3d;
   font-size: 14px;
   outline: none;
   box-sizing: border-box;
+  transition: 0.25s;
 }
 
-.inputGroup input:focus,
-.inputGroup select:focus {
+.inputGroup input:focus {
   border-color: #21815d;
-  box-shadow: 0 0 0 3px rgba(33, 129, 93, 0.10);
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(33, 129, 93, 0.09);
+}
+
+.inputGroup input::placeholder {
+  color: #a0aaa3;
 }
 
 /* SUBMIT BUTTON */
 
 .submitButton {
   display: block;
-  margin: 35px auto 0;
-  padding: 17px 40px;
+  margin: 38px auto 0;
+  padding: 17px 45px;
   background: #176b4e;
   color: white;
   border: none;
-  border-radius: 8px;
+  border-radius: 9px;
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
@@ -203,47 +227,93 @@
 
 .submitButton:hover {
   background: #104a36;
-  transform: translateY(-2px);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 18px rgba(23, 107, 78, 0.2);
+}
+
+/* ERROR MESSAGE */
+
+.errorMessage {
+  text-align: center;
+  color: #c0392b;
+  font-size: 14px;
+  margin-top: 20px;
 }
 
 /* RESULTS SECTION */
 
 .resultsSection {
-  padding: 55px 8%;
-  margin-top: 40px;
+  max-width: 1050px;
+  margin: 40px auto 80px;
+  padding: 45px;
   background: #edf4ee;
+  border-radius: 16px;
   text-align: center;
 }
 
 .resultsSection h2 {
   font-size: 30px;
   margin-bottom: 20px;
+  color: #173d31;
 }
 
 .resultsSection p {
   color: #65776c;
-  line-height: 1.7;
+  line-height: 1.8;
+}
+
+.noResults {
+  margin-top: 30px;
+  padding: 30px 20px;
+  background: #ffffff;
+  border-radius: 12px;
+}
+
+.noResults h3 {
+  color: #176b4e;
+  margin-bottom: 12px;
+  font-size: 21px;
+}
+
+.noResults p {
+  max-width: 600px;
+  margin: auto;
 }
 
 /* RESPONSIVE DESIGN */
 
 @media (max-width: 900px) {
-
-  .formSection {
-    margin: 25px 20px 60px;
+  .formSection,
+  .resultsSection {
+    margin-left: 25px;
+    margin-right: 25px;
   }
 
+  .formGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 600px) {
-
   .hero {
     padding: 65px 25px;
-    min-height: 370px;
+    min-height: 420px;
   }
 
   .hero h1 {
-    font-size: 38px;
+    font-size: 39px;
+  }
+
+  .hero p {
+    font-size: 14px;
+  }
+
+  .intro {
+    padding: 55px 20px 25px;
+  }
+
+  .intro h2 {
+    font-size: 27px;
   }
 
   .formGrid {
@@ -251,15 +321,31 @@
   }
 
   .formSection {
-    padding: 25px 18px;
+    padding: 28px 20px;
+    margin: 20px 15px 55px;
   }
 
-  .intro h2 {
-    font-size: 27px;
+  .formHeader h2 {
+    font-size: 23px;
   }
 
   .submitButton {
     width: 100%;
   }
 
+  .resultsSection {
+    padding: 30px 20px;
+    margin: 25px 15px 50px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero::before {
+    animation: none;
+  }
+
+  .heroButton,
+  .submitButton {
+    transition: none;
+  }
 }
