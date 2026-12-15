@@ -29,8 +29,11 @@ export default function TripPlannerPage() {
     // Get current GPS location
     useEffect(() => {
         if (!navigator.geolocation) {
-            setRouteError("Your browser does not support location access.");
-            return;
+            const timeoutId = window.setTimeout(() => {
+                setRouteError("Your browser does not support location access.");
+            }, 0);
+
+            return () => window.clearTimeout(timeoutId);
         }
 
         const options = {
@@ -201,29 +204,29 @@ export default function TripPlannerPage() {
             setRouteLoading(false);
         }
     }
-// Fetch destination places using Geoapify
-async function fetchDestinationPlaces(lat, lon) {
-    const categories = [
-        "accommodation",
-        "catering.restaurant",
-        "tourism",
-        "parking",
-    ].join(",");
+    // Fetch destination places using Geoapify
+    async function fetchDestinationPlaces(lat, lon) {
+        const categories = [
+            "accommodation",
+            "catering.restaurant",
+            "tourism",
+            "parking",
+        ].join(",");
 
-    const response = await fetch(
-        `/api/geoapify?lat=${lat}&lon=${lon}&category=${encodeURIComponent(categories)}&radius=5000`
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-        throw new Error(
-            data.error || "Unable to fetch destination places."
+        const response = await fetch(
+            `/api/geoapify?lat=${lat}&lon=${lon}&category=${encodeURIComponent(categories)}&radius=5000`
         );
-    }
 
-    return data.features || [];
-}
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                data.error || "Unable to fetch destination places."
+            );
+        }
+
+        return data.features || [];
+    }
     // Select starting location from map
     function handleMapLocationSelect(location) {
         setCurrentLocation(location);
@@ -236,159 +239,152 @@ async function fetchDestinationPlaces(lat, lon) {
     }
 
     // Submit trip budget form
-  async function handleTripSubmit(event) {
-    event.preventDefault();
+    async function handleTripSubmit(event) {
+        event.preventDefault();
 
-    const numberOfDays = Number(days);
-    const numberOfTravelers = Number(travelers);
+        const numberOfDays = Number(days);
+        const numberOfTravelers = Number(travelers);
 
-    if (
-        !tripDestination.trim() ||
-        numberOfDays < 1 ||
-        numberOfTravelers < 1
-    ) {
-        alert("Please enter valid trip details.");
-        return;
-    }
-
-    try {
-            setIsGenerating(true);
-        setTripResult(null);
-
-        // Step 1: Calculate route
-        const calculatedRoute = await handleRouteSearch(
-            tripDestination.trim()
-        );
-
-        if (!calculatedRoute) {
-            alert("Unable to calculate route. Please check your location.");
+        if (
+            !tripDestination.trim() ||
+            numberOfDays < 1 ||
+            numberOfTravelers < 1
+        ) {
+            alert("Please enter valid trip details.");
             return;
         }
 
-        // Step 2: Get nearby destination places
-        const destinationPlaces = await fetchDestinationPlaces(
-            calculatedRoute.destinationLat,
-            calculatedRoute.destinationLon
-        );
+        try {
+            setIsGenerating(true);
+            setTripResult(null);
 
-        // Send only useful place information to AI
-        const nearbyPlaces = destinationPlaces.slice(0, 20).map((place) => ({
-            name: place.properties?.name || "Unknown place",
-            address: place.properties?.formatted || "",
-            categories: place.properties?.categories || [],
-        }));
+            // Step 1: Calculate route
+            const calculatedRoute = await handleRouteSearch(
+                tripDestination.trim()
+            );
 
-        // Step 3: Get latest petrol price
-        const fuelResponse = await fetch("/api/fuel");
-        const fuelData = await fuelResponse.json();
+            if (!calculatedRoute) {
+                alert("Unable to calculate route. Please check your location.");
+                return;
+            }
 
-        if (!fuelResponse.ok || !fuelData.success) {
-            throw new Error("Unable to fetch latest petrol price.");
-        }
+            // Step 2: Get nearby destination places
+            const destinationPlaces = await fetchDestinationPlaces(
+                calculatedRoute.destinationLat,
+                calculatedRoute.destinationLon
+            );
 
-        const petrolProduct = fuelData.fuelPrices.products.find(
-            (item) => item.product === "Motor Spirit (Petrol)"
-        );
+            // Send only useful place information to AI
+            const nearbyPlaces = destinationPlaces.slice(0, 20).map((place) => ({
+                name: place.properties?.name || "Unknown place",
+                address: place.properties?.formatted || "",
+                categories: place.properties?.categories || [],
+            }));
 
-        if (!petrolProduct) {
-            throw new Error("Petrol price is not available.");
-        }
+            // Step 3: Get latest petrol price
+            const fuelResponse = await fetch("/api/fuel");
+            const fuelData = await fuelResponse.json();
 
-        // Step 4: Calculate transport cost
-        const petrolPrice = petrolProduct.pricePkr;
-        const carAverage = 12;
+            if (!fuelResponse.ok || !fuelData.success) {
+                throw new Error("Unable to fetch latest petrol price.");
+            }
 
-        const distance = Number(calculatedRoute.distance);
-        const roundTripDistance = distance * 2;
+            const petrolProduct = fuelData.fuelPrices.products.find(
+                (item) => item.product === "Motor Spirit (Petrol)"
+            );
 
-        const transportCost = Math.ceil(
-            (roundTripDistance / carAverage) * petrolPrice
-        );
+            if (!petrolProduct) {
+                throw new Error("Petrol price is not available.");
+            }
 
-        // Step 5: Send trip details to Gemini AI
-        const aiResponse = await fetch("/api/ai-trip", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
+            // Step 4: Calculate transport cost
+            const petrolPrice = petrolProduct.pricePkr;
+            const carAverage = 12;
+
+            const distance = Number(calculatedRoute.distance);
+            const roundTripDistance = distance * 2;
+
+            const transportCost = Math.ceil(
+                (roundTripDistance / carAverage) * petrolPrice
+            );
+
+            // Step 5: Send trip details to Gemini AI
+            const aiResponse = await fetch("/api/ai-trip", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    destination: tripDestination.trim(),
+                    days: numberOfDays,
+                    travelers: numberOfTravelers,
+                    transportCost,
+                    nearbyPlaces,
+                }),
+            });
+
+            const aiData = await aiResponse.json();
+
+            if (!aiResponse.ok || !aiData.success) {
+                throw new Error(
+                    aiData.error || "AI could not generate your trip plan."
+                );
+            }
+
+            const plan = aiData.plan;
+            console.log("GEMINI AI PLAN:", plan);
+            const budget = plan.budget;
+
+            // Step 6: Get budget categories from AI
+            const hotelCost = Number(budget.hotelCost) || 0;
+            const foodCost = Number(budget.foodCost) || 0;
+            const activitiesCost = Number(budget.activitiesCost) || 0;
+            const otherCost = Number(budget.otherCost) || 0;
+
+            // Use actual calculated transport cost
+            const totalBudget =
+                hotelCost +
+                foodCost +
+                transportCost +
+                activitiesCost +
+                otherCost;
+
+            const dailyBudget = Math.ceil(totalBudget / numberOfDays);
+
+            const perPersonBudget = Math.ceil(
+                totalBudget / numberOfTravelers
+            );
+
+            // Step 7: Save complete trip result
+            setTripResult({
                 destination: tripDestination.trim(),
                 days: numberOfDays,
                 travelers: numberOfTravelers,
+                distance,
                 transportCost,
-                nearbyPlaces,
-            }),
-        });
-
-        const aiData = await aiResponse.json();
-
-        if (!aiResponse.ok || !aiData.success) {
-            throw new Error(
-                aiData.error || "AI could not generate your trip plan."
-            );
+                hotelCost,
+                foodCost,
+                activitiesCost,
+                otherCost,
+                totalBudget,
+                dailyBudget,
+                perPersonBudget,
+                itinerary: plan.itinerary || [],
+                disclaimer:
+                    plan.disclaimer || "All prices are approximate estimates.",
+            });
+        } catch (error) {
+            console.error("Trip Planner Error:", error);
+            alert(error.message || "Unable to generate your trip plan.");
+        } finally {
+            setIsGenerating(false);
         }
-
-        const plan = aiData.plan;
-        console.log("GEMINI AI PLAN:", plan);
-        const budget = plan.budget;
-
-        // Step 6: Get budget categories from AI
-        const hotelCost = Number(budget.hotelCost) || 0;
-        const foodCost = Number(budget.foodCost) || 0;
-        const activitiesCost = Number(budget.activitiesCost) || 0;
-        const otherCost = Number(budget.otherCost) || 0;
-
-        // Use actual calculated transport cost
-        const totalBudget =
-            hotelCost +
-            foodCost +
-            transportCost +
-            activitiesCost +
-            otherCost;
-
-        const dailyBudget = Math.ceil(totalBudget / numberOfDays);
-
-        const perPersonBudget = Math.ceil(
-            totalBudget / numberOfTravelers
-        );
-
-        // Step 7: Save complete trip result
-        setTripResult({
-            destination: tripDestination.trim(),
-            days: numberOfDays,
-            travelers: numberOfTravelers,
-
-            distance,
-
-            transportCost,
-            hotelCost,
-            foodCost,
-            activitiesCost,
-            otherCost,
-
-            totalBudget,
-            dailyBudget,
-            perPersonBudget,
-
-            itinerary: plan.itinerary || [],
-            disclaimer: plan.disclaimer ||
-                "All prices are approximate estimates.",
-        });
-
-    } catch (error) {
-    console.error("Trip Planner Error:", error);
-    alert(error.message || "Unable to generate your trip plan.");
-} finally {
-    setIsGenerating(false);
-}
-}
+    }
 
     return (
         <main className="website-shell">
             <div className="main-area">
-
                 <section className="planning-section" id="trip-planner">
-
                     <div className="planning-image">
                         <Image
                             src="https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1200&q=85"
@@ -409,7 +405,6 @@ async function fetchDestinationPlaces(lat, lon) {
                     </div>
 
                     <div className="planning-content">
-
                         <div className="eyebrow">
                             <span className="eyebrow-line"></span>
                             PLAN WITH CONFIDENCE
@@ -473,207 +468,244 @@ async function fetchDestinationPlaces(lat, lon) {
                                 </label>
                             </div>
 
-                           <button
-    type="submit"
-    className="primary-button trip-submit"
-    disabled={isGenerating}
->
-    {isGenerating ? (
-        <>🌍 Planning Your Trip...</>
-    ) : (
-        <>Estimate My Trip Budget →</>
-    )}
-</button>
+                            <button
+                                type="submit"
+                                className="primary-button trip-submit"
+                                disabled={isGenerating}
+                            >
+                                {isGenerating ? (
+                                    <>🌍 Planning Your Trip...</>
+                                ) : (
+                                    <>Estimate My Trip Budget →</>
+                                )}
+                            </button>
                         </form>
-
-                       
                     </div>
-
-                
                 </section>
-{tripResult && (
-    <section className="trip-results-panel">
 
-        <div className="trip-results-heading">
-            <span>✓</span>
-            <div>
-                <h2>Your Trip Plan for {tripResult.destination}</h2>
-                <p>
-                    {tripResult.days} Days · {tripResult.travelers} Travellers
-                </p>
-            </div>
-        </div>
-
-        {tripResult.itinerary?.length > 0 && (
-            <div className="ai-itinerary">
-
-                <h3>🗓️ Your Travel Itinerary</h3>
-
-                <div className="ai-itinerary-days">
-                    {tripResult.itinerary.map((day, index) => (
-                        <div className="itinerary-day" key={index}>
-
-                            <h4>Day {day.day}</h4>
-                            <h5>{day.title}</h5>
-
-                            {day.places?.map((place, placeIndex) => (
-                                <div className="itinerary-place" key={placeIndex}>
-                                    <strong>📍 {place.name}</strong>
-                                    <p>{place.description}</p>
-                                </div>
-                            ))}
-
-                        </div>
-                    ))}
-                </div>
-            </div>
-        )}
-
-        <div className="budget-breakdown">
-
-            <h3>💰 Estimated Budget Breakdown</h3>
-
-          <div className="budget-items">
-    <p><strong>🚗 Transport Cost:</strong> PKR {tripResult.transportCost.toLocaleString("en-PK")}</p>
-
-    <p><strong>🏨 Hotel / Accommodation:</strong> PKR {tripResult.hotelCost.toLocaleString("en-PK")}</p>
-
-    <p><strong>🍽️ Food Expenses:</strong> PKR {tripResult.foodCost.toLocaleString("en-PK")}</p>
-
-    <p><strong>🎫 Activities & Sightseeing:</strong> PKR {tripResult.activitiesCost.toLocaleString("en-PK")}</p>
-
-    <p><strong>🛣️ Other Expenses:</strong> PKR {tripResult.otherCost.toLocaleString("en-PK")}</p>
-</div>
-
-            <div className="budget-total">
-                <p>Daily Estimated Budget: PKR {tripResult.dailyBudget.toLocaleString("en-PK")}</p>
-
-                <h3>Total Trip Budget: PKR {tripResult.totalBudget.toLocaleString("en-PK")}</h3>
-
-                <h4>Budget Per Person: PKR {tripResult.perPersonBudget.toLocaleString("en-PK")}</h4>
-
-                <p>🧭 Route Distance: {tripResult.distance} km (one way)</p>
-            </div>
-
-            <small>{tripResult.disclaimer}</small>
-
-        </div>
-
-    </section>
-)}
-{tripResult && (
-    <>
-        {/* Route Summary */}
-        {routeResult && (
-            <div className="budget-result route-summary-card">
-
-                <h3>🧭 Your Route Summary</h3>
-
-                <strong>
-                    Route to {routeResult.destination}
-                </strong>
-
-                <div className="route-summary-details">
-                    <div>
-                        <span>Distance</span>
-                        <strong>{routeResult.distance} km</strong>
-                    </div>
-
-                    <div>
-                        <span>Travel Time</span>
-                        <strong>
-                            {Math.floor(routeResult.time / 60)}h{" "}
-                            {routeResult.time % 60}m
-                        </strong>
-                    </div>
-
-                    <div>
-                        <span>Toll Road</span>
-                        <strong>
-                            {routeResult.toll ? "Yes" : "No"}
-                        </strong>
-                    </div>
-                </div>
-
-                <small>Route calculated using Geoapify.</small>
-            </div>
-        )}
-
-        {/* Starting Location and Map */}
-        <div className="trip-map-wrapper">
-
-            <h3>Select Your Starting Location</h3>
-
-            <p>
-                Your GPS location is selected automatically.
-                If it is inaccurate, click the map to correct
-                your starting point.
-            </p>
-
-            {currentLocation && (
-                <p>
-                    Selected Coordinates:{" "}
-                    {currentLocation.lat.toFixed(6)},{" "}
-                    {currentLocation.lon.toFixed(6)}
-                </p>
-            )}
-
-            {!currentLocation && (
-                <p>
-                    GPS location is unavailable. Click the map
-                    to select your starting point.
-                </p>
-            )}
-
-            <div className="navigation-map-container">
-
-                {routeResult?.directions?.length > 0 &&
-                    currentDirectionIndex >= 0 && (
-                        <div className="navigation-banner">
-
-                            <div className="navigation-icon">↑</div>
-
-                            <div className="navigation-text">
-                                <strong>
-                                    {routeResult.directions[
-                                        currentDirectionIndex
-                                    ]?.instruction}
-                                </strong>
-
+                {tripResult && (
+                    <section className="trip-results-panel">
+                        <div className="trip-results-heading">
+                            <span>✓</span>
+                            <div>
+                                <h2>
+                                    Your Trip Plan for {tripResult.destination}
+                                </h2>
                                 <p>
-                                    {Math.round(
-                                        routeResult.directions[
-                                            currentDirectionIndex
-                                        ]?.distance || 0
-                                    )} m
+                                    {tripResult.days} Days · {tripResult.travelers}{" "}
+                                    Travellers
                                 </p>
                             </div>
                         </div>
-                    )}
 
-                <LocationMap
-                    currentLocation={currentLocation}
-                    routeResult={routeResult}
-                    onLocationSelect={handleMapLocationSelect}
-                />
-            </div>
+                        {tripResult.itinerary?.length > 0 && (
+                            <div className="ai-itinerary">
+                                <h3>🗓️ Your Travel Itinerary</h3>
 
-            {routeLoading && (
-                <div className="budget-result">
-                    Calculating your route...
-                </div>
-            )}
+                                <div className="ai-itinerary-days">
+                                    {tripResult.itinerary.map((day, index) => (
+                                        <div
+                                            className="itinerary-day"
+                                            key={index}
+                                        >
+                                            <h4>Day {day.day}</h4>
+                                            <h5>{day.title}</h5>
 
-            {routeError && (
-                <div className="places-error">
-                    {routeError}
-                </div>
-            )}
+                                            {day.places?.map(
+                                                (place, placeIndex) => (
+                                                    <div
+                                                        className="itinerary-place"
+                                                        key={placeIndex}
+                                                    >
+                                                        <strong>
+                                                            📍 {place.name}
+                                                        </strong>
+                                                        <p>{place.description}</p>
+                                                    </div>
+                                                )
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
 
-        </div>
-    </>
-)}
-                    
+                        <div className="budget-breakdown">
+                            <h3>💰 Estimated Budget Breakdown</h3>
+
+                            <div className="budget-items">
+                                <p>
+                                    <strong>🚗 Transport Cost:</strong> PKR{" "}
+                                    {tripResult.transportCost.toLocaleString(
+                                        "en-PK"
+                                    )}
+                                </p>
+                                <p>
+                                    <strong>🏨 Hotel / Accommodation:</strong> PKR{" "}
+                                    {tripResult.hotelCost.toLocaleString(
+                                        "en-PK"
+                                    )}
+                                </p>
+                                <p>
+                                    <strong>🍽️ Food Expenses:</strong> PKR{" "}
+                                    {tripResult.foodCost.toLocaleString("en-PK")}
+                                </p>
+                                <p>
+                                    <strong>🎫 Activities & Sightseeing:</strong>{" "}
+                                    PKR{" "}
+                                    {tripResult.activitiesCost.toLocaleString(
+                                        "en-PK"
+                                    )}
+                                </p>
+                                <p>
+                                    <strong>🛣️ Other Expenses:</strong> PKR{" "}
+                                    {tripResult.otherCost.toLocaleString(
+                                        "en-PK"
+                                    )}
+                                </p>
+                            </div>
+
+                            <div className="budget-total">
+                                <p>
+                                    Daily Estimated Budget: PKR{" "}
+                                    {tripResult.dailyBudget.toLocaleString(
+                                        "en-PK"
+                                    )}
+                                </p>
+                                <h3>
+                                    Total Trip Budget: PKR{" "}
+                                    {tripResult.totalBudget.toLocaleString(
+                                        "en-PK"
+                                    )}
+                                </h3>
+                                <h4>
+                                    Budget Per Person: PKR{" "}
+                                    {tripResult.perPersonBudget.toLocaleString(
+                                        "en-PK"
+                                    )}
+                                </h4>
+                                <p>
+                                    🧭 Route Distance: {tripResult.distance} km
+                                    (one way)
+                                </p>
+                            </div>
+
+                            <small>{tripResult.disclaimer}</small>
+                        </div>
+                    </section>
+                )}
+
+                {tripResult && (
+                    <>
+                        {/* Route Summary */}
+                        {routeResult && (
+                            <div className="budget-result route-summary-card">
+                                <h3>🧭 Your Route Summary</h3>
+                                <strong>
+                                    Route to {routeResult.destination}
+                                </strong>
+
+                                <div className="route-summary-details">
+                                    <div>
+                                        <span>Distance</span>
+                                        <strong>
+                                            {routeResult.distance} km
+                                        </strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Travel Time</span>
+                                        <strong>
+                                            {Math.floor(routeResult.time / 60)}h{" "}
+                                            {routeResult.time % 60}m
+                                        </strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Toll Road</span>
+                                        <strong>
+                                            {routeResult.toll ? "Yes" : "No"}
+                                        </strong>
+                                    </div>
+                                </div>
+
+                                <small>Route calculated using Geoapify.</small>
+                            </div>
+                        )}
+
+                        {/* Starting Location and Map */}
+                        <div className="trip-map-wrapper">
+                            <h3>Select Your Starting Location</h3>
+
+                            <p>
+                                Your GPS location is selected automatically. If
+                                it is inaccurate, click the map to correct your
+                                starting point.
+                            </p>
+
+                            {currentLocation && (
+                                <p>
+                                    Selected Coordinates:{" "}
+                                    {currentLocation.lat.toFixed(6)},{" "}
+                                    {currentLocation.lon.toFixed(6)}
+                                </p>
+                            )}
+
+                            {!currentLocation && (
+                                <p>
+                                    GPS location is unavailable. Click the map
+                                    to select your starting point.
+                                </p>
+                            )}
+
+                            <div className="navigation-map-container">
+                                {routeResult?.directions?.length > 0 &&
+                                    currentDirectionIndex >= 0 && (
+                                        <div className="navigation-banner">
+                                            <div className="navigation-icon">
+                                                ↑
+                                            </div>
+                                            <div className="navigation-text">
+                                                <strong>
+                                                    {
+                                                        routeResult.directions[
+                                                            currentDirectionIndex
+                                                        ]?.instruction
+                                                    }
+                                                </strong>
+                                                <p>
+                                                    {Math.round(
+                                                        routeResult.directions[
+                                                            currentDirectionIndex
+                                                        ]?.distance || 0
+                                                    )}{" "}
+                                                    m
+                                                </p>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                <LocationMap
+                                    currentLocation={currentLocation}
+                                    routeResult={routeResult}
+                                    onLocationSelect={handleMapLocationSelect}
+                                />
+                            </div>
+
+                            {routeLoading && (
+                                <div className="budget-result">
+                                    Calculating your route...
+                                </div>
+                            )}
+
+                            {routeError && (
+                                <div className="places-error">
+                                    {routeError}
+                                </div>
+                            )}
+                        </div>
+                    </>
+                )}
             </div>
         </main>
     );

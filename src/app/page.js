@@ -63,7 +63,9 @@ export default function Home() {
 
     useEffect(() => {
         if (!navigator.geolocation) {
-            setRouteError("Your browser does not support location access.");
+            queueMicrotask(() => {
+                setRouteError("Your browser does not support location access.");
+            });
             return;
         }
 
@@ -502,115 +504,6 @@ export default function Home() {
                     )}
                 </section>
 
-                <section className="section useful-section" id="nearby">
-                    <div className="section-heading">
-                        <div>
-                            <div className="eyebrow">
-                                <span className="eyebrow-line"></span>
-                                TRAVEL WITH PEACE OF MIND
-                            </div>
-
-                            <h2>
-                                Everything you need, <span>nearby.</span>
-                            </h2>
-
-                            <p className="section-description">
-                                Find useful services to make your journey more comfortable
-                                and convenient.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="useful-grid">
-                        <a href="#trip-planner" className="useful-card">
-                            <span className="useful-icon">🏨</span>
-                            <div>
-                                <h3>Hotels & Stays</h3>
-                                <p>Explore accommodation options for your journey.</p>
-                            </div>
-                            <span className="useful-arrow">↗</span>
-                        </a>
-
-                        <a href="#trip-planner" className="useful-card">
-                            <span className="useful-icon">🏥</span>
-                            <div>
-                                <h3>Hospitals</h3>
-                                <p>Find medical facilities when you need them.</p>
-                            </div>
-                            <span className="useful-arrow">↗</span>
-                        </a>
-
-                        <a href="#trip-planner" className="useful-card">
-                            <span className="useful-icon">🚗</span>
-                            <div>
-                                <h3>Car Rental</h3>
-                                <p>Discover convenient transport options.</p>
-                            </div>
-                            <span className="useful-arrow">↗</span>
-                        </a>
-
-                        <a href="#trip-planner" className="useful-card">
-                            <span className="useful-icon">💊</span>
-                            <div>
-                                <h3>Pharmacies</h3>
-                                <p>Locate nearby pharmacies during your trip.</p>
-                            </div>
-                            <span className="useful-arrow">↗</span>
-                        </a>
-                    </div>
-                </section>
-                                <section className="buddy-section" id="travel-buddy">
-                    <div className="buddy-illustration">
-                        <span className="buddy-sun"></span>
-                        <span className="buddy-mountain mountain-back"></span>
-                        <span className="buddy-mountain mountain-front"></span>
-
-                        <div className="buddy-people">
-                            <span>🧑🏻‍🦱</span>
-                            <span>👩🏽‍🦱</span>
-                            <span>🧑🏼‍🦰</span>
-                        </div>
-
-                        <div className="buddy-note">Better together ✦</div>
-                    </div>
-
-                    <div className="buddy-content">
-                        <div className="eyebrow">
-                            <span className="eyebrow-line"></span>
-                            MEET YOUR TRAVEL COMMUNITY
-                        </div>
-
-                        <h2>
-                            Adventures are
-                            <br />
-                            better <span>together.</span>
-                        </h2>
-
-                        <p>
-                            Looking for people who share your destination, dates and
-                            interests? Way Finder is designed to help travellers
-                            connect and plan journeys together.
-                        </p>
-
-                        <div className="buddy-points">
-                            <div><span>✓</span> Match by destination and dates</div>
-                            <div><span>✓</span> Find travellers with similar interests</div>
-                            <div><span>✓</span> Plan group adventures more easily</div>
-                        </div>
-
-                        <button
-                            className="primary-button"
-                            onClick={() =>
-                                alert(
-                                    "Travel Buddy matching will be available after user accounts and the matching database are implemented."
-                                )
-                            }
-                        >
-                            Discover Travel Buddy <span>→</span>
-                        </button>
-                    </div>
-                </section>
-
                 <section className="ai-section" id="ai-assistant">
                     <div className="ai-header">
                         <div className="ai-badge">✧ AI POWERED CONCEPT</div>
@@ -714,7 +607,6 @@ export default function Home() {
                                         <div className={`review-avatar avatar-${index}`}>
                                             {review.initials}
                                         </div>
-
                                         <div>
                                             <strong>{review.name}</strong>
                                             <small>{review.location}</small>
@@ -725,46 +617,21 @@ export default function Home() {
                                 </article>
                             ))}
                         </div>
-
                         <p className="review-disclaimer">
                             These are demonstration reviews for the UI. They are not
                             verified customer testimonials.
                         </p>
                     </div>
                 </section>
-
-                <section className="final-cta">
-                    <div className="cta-decoration">✦</div>
-                    <div className="eyebrow cta-eyebrow">THE WORLD IS WAITING</div>
-
-                    <h2>
-                        Your next great story
-                        <br />
-                        starts <span>in Pakistan.</span>
-                    </h2>
-
-                    <p>
-                        Find your destination. Plan your journey.
-                        Make every mile meaningful.
-                    </p>
-
-                    <a href="#destinations" className="cta-button">
-                        Start exploring <span>↗</span>
-                    </a>
-                </section>
-
                 <footer className="site-footer">
                     <p>Discover more. Travel smarter. Explore Pakistan.</p>
-
                     <div className="footer-links">
                         <a href="#services">Services</a>
                         <a href="#destinations">Destinations</a>
                         <a href="#trip-planner">Plan a trip</a>
                     </div>
-
                     <div className="footer-bottom">
                         <span>© 2026 Way Finder · Academic project prototype</span>
-                        <a href="#home">Back to top ↑</a>
                     </div>
                 </footer>
             </div>

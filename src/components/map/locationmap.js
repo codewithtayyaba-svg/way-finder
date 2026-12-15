@@ -77,7 +77,7 @@ const destination =
         <div
             style={{
                 width: "100%",
-                height: "400px",
+                height: "100%",
                 borderRadius: "12px",
                 overflow: "hidden",
             }}

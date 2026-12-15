@@ -94,8 +94,12 @@ Return ONLY valid JSON in this exact structure:
 All budget values must be numbers, not strings.
 Use the exact transport cost provided.
 `;
+let response;
+let lastError;
 
-        const response = await ai.models.generateContent({
+for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+        response = await ai.models.generateContent({
             model: "gemini-3.5-flash-lite",
             contents: prompt,
             config: {
@@ -105,7 +109,38 @@ Use the exact transport cost provided.
             },
         });
 
-        const plan = JSON.parse(response.text);
+        break;
+
+    } catch (error) {
+        lastError = error;
+
+        const errorMessage = String(error.message || "").toLowerCase();
+
+        const temporaryError =
+            errorMessage.includes("503") ||
+            errorMessage.includes("unavailable") ||
+            errorMessage.includes("high demand") ||
+            errorMessage.includes("overloaded") ||
+            errorMessage.includes("429") ||
+            errorMessage.includes("resource_exhausted");
+
+        if (!temporaryError || attempt === 3) {
+            throw error;
+        }
+
+        console.log(`Gemini retry attempt: ${attempt}`);
+
+        await new Promise(resolve =>
+            setTimeout(resolve, attempt * 2000)
+        );
+    }
+}
+
+if (!response) {
+    throw lastError || new Error("Gemini failed to generate a trip plan.");
+}
+
+const plan = JSON.parse(response.text);
 
         return NextResponse.json({
             success: true,
@@ -113,13 +148,27 @@ Use the exact transport cost provided.
         });
 
     } catch (error) {
-        console.error("Gemini Trip Planner Error:", error);
+    console.error("Gemini Trip Planner Error:", error);
 
-        return NextResponse.json(
-            {
-                error: error.message || "Unable to generate trip plan.",
-            },
-            { status: 500 }
-        );
-    }
+    const message = String(error.message || "").toLowerCase();
+
+    const isTemporaryError =
+        message.includes("503") ||
+        message.includes("unavailable") ||
+        message.includes("high demand") ||
+        message.includes("overloaded") ||
+        message.includes("429") ||
+        message.includes("resource_exhausted");
+
+    return NextResponse.json(
+        {
+            error: isTemporaryError
+                ? "AI service is temporarily busy. Please try again in a few moments."
+                : error.message || "Unable to generate trip plan.",
+        },
+        {
+            status: isTemporaryError ? 503 : 500,
+        }
+    );
+}
 }
